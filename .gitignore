@@ -1,0 +1,8 @@
+__pycache__/
+*.py[cod]
+.troupe/
+*.bak-*
+*.tmp-troupe
+.claude/settings.local.json
+.DS_Store
+Thumbs.db
