@@ -102,6 +102,30 @@ class Installer(unittest.TestCase):
         self.assertTrue(os.path.exists(os.path.join(agents, "builder.md")))
         self.assertFalse(os.path.exists(os.path.join(agents, "planner.md")))
 
+    def test_an_older_install_gets_the_powershell_guard(self):
+        ours = {"type": "command", "command": "python troupe_guard.py pretool"}
+        mine = {"type": "command", "command": "my-own-hook.sh"}
+        alone = install.merge_hooks({"hooks": {"PreToolUse": [{"matcher": "Bash", "hooks": [dict(ours)]}]}}, "/g/troupe_guard.py")
+        self.assertEqual([e["matcher"] for e in alone["hooks"]["PreToolUse"]], ["Bash|PowerShell"])
+        shared = install.merge_hooks({"hooks": {"PreToolUse": [{"matcher": "Bash", "hooks": [mine, dict(ours)]}]}}, "/g/troupe_guard.py")
+        self.assertEqual([(e["matcher"], len(e["hooks"])) for e in shared["hooks"]["PreToolUse"]], [("Bash", 1), ("Bash|PowerShell", 1)])
+        self.assertEqual(shared["hooks"]["PreToolUse"][0]["hooks"], [mine])
+        self.assertEqual(install.merge_hooks(json.loads(json.dumps(shared)), "/g/troupe_guard.py"), shared)
+
+    def test_plugin_files_match_the_installer(self):
+        def load(*parts):
+            with open(os.path.join(ROOT, *parts), encoding="utf-8") as fh:
+                return json.load(fh)
+        plugin, market, hooks = load(".claude-plugin", "plugin.json"), load(".claude-plugin", "marketplace.json"), load("hooks", "hooks.json")
+        self.assertEqual(market["plugins"][0]["name"], plugin["name"])
+        self.assertEqual(sorted(os.path.basename(a) for a in plugin["agents"]), [os.path.basename(a) for a in install.agent_files()])
+        self.assertEqual([(event, entry.get("matcher")) for event, entries in hooks["hooks"].items() for entry in entries],
+                         [(event, matcher) for event, matcher, _ in install.HOOKS])
+        for (_, _, mode), entries in zip(install.HOOKS, hooks["hooks"].values()):
+            self.assertTrue(entries[0]["hooks"][0]["command"].endswith(f'troupe_guard.py" {mode}'))
+        with open(os.path.join(ROOT, "CHANGELOG.md"), encoding="utf-8") as fh:
+            self.assertIn(f"## {install.version()} ", fh.read())
+
     def test_invalid_settings_json_is_left_alone(self):
         os.makedirs(os.path.join(self.dir, ".claude"))
         path = os.path.join(self.dir, ".claude", "settings.local.json")

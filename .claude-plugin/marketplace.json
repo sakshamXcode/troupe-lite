@@ -1,0 +1,14 @@
+{
+  "name": "troupe-lite",
+  "owner": {
+    "name": "Saksham Singh"
+  },
+  "description": "Troupe Lite, installable from its own repository.",
+  "plugins": [
+    {
+      "name": "troupe-lite",
+      "source": "./",
+      "description": "Plan, side workers, evidence and commit/push guards for Claude Code."
+    }
+  ]
+}

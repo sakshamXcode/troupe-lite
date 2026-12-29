@@ -1,5 +1,7 @@
 # Troupe Lite
 
+[![tests](https://github.com/sakshamXcode/troupe-lite/actions/workflows/tests.yml/badge.svg)](https://github.com/sakshamXcode/troupe-lite/actions/workflows/tests.yml)
+
 A small, cross-OS rules pack that makes an AI coding agent work like a well-run team:
 one **orchestrator** plans, builds, tests and reports. It creates **side workers** only when
 the work needs them, and each job runs on the **right-sized model**.
@@ -57,8 +59,9 @@ Claude Code reads the `model:` field in `.claude/agents/*.md`. To use other name
 
 Rules for every tool, enforced by hooks in Claude Code:
 
-- **Commit/push**: allowed only when the user's *latest* message orders it ("commit it" yes; "don't push" or
-  "what was the last commit?" no). The hook denies any other `git commit` / `git push`.
+- **Commit/push**: allowed only when the user's *latest* message orders it ("commit it", "can you push it?"), or says yes to
+  the agent's own offer ("Shall I push it?" "yes"). "Don't push", "what was the last commit?" and "add a push notification button"
+  order nothing. The hook denies any other `git commit` / `git push`, in Bash and in PowerShell.
 - **Paid calls**: the hook asks before commands that clearly call a paid model API (curl to a known API host,
   Python that imports an LLM SDK). Add your own regexes, one per line, in `.troupe/paid_patterns.txt`.
 - **Ledger**: Claude cannot end its turn while `.troupe/LEDGER.md` has open `- [ ]` lines. Close each one
@@ -68,11 +71,31 @@ Rules for every tool, enforced by hooks in Claude Code:
   system installs. Never overwrite `.env`; merge into it.
 
 Hook state lives in `<project>/.troupe/state/` (it has its own `.gitignore`). A hook that fails lets the
-action through, so it never blocks your session.
+action through, so it never blocks your session. The guards are a tripwire for the usual commands, not a sandbox: a script that
+runs git itself is not seen.
 
 ## Install
 
-You need Python 3.8+. Run the installer with a Python that will stay installed (not a temporary
+You need Python 3.8+. Choose **one** of these ways; with two of them every guard would run twice.
+
+### As a Claude Code plugin
+
+```
+/plugin marketplace add sakshamXcode/troupe-lite
+/plugin install troupe-lite@troupe-lite
+```
+
+You get the skill, the five side workers and the guards, and updates through `/plugin`. On Windows the plugin's guards need
+[Git for Windows](https://git-scm.com/download/win); without it use the installer below.
+
+### As a skill only
+
+Copy the folder [`skills/troupe-lite`](skills/troupe-lite) to `~/.claude/skills/`. Claude picks it up for work with several steps, or
+type `/troupe-lite`. The skill holds the rules; the guards come only with the plugin or the installer.
+
+### With the installer (Claude Code, Codex CLI and Gemini CLI; rules always on)
+
+Get the files with `git clone https://github.com/sakshamXcode/troupe-lite.git`. Run the installer with a Python that will stay installed (not a temporary
 virtualenv), because the hooks remember its path.
 
 ```bash
@@ -131,7 +154,8 @@ folder yourself if you want.
 ```bash
 python3 -m unittest discover -s tests     # tests (stdlib)
 python3 install.py --render               # after editing rules/ or .claude/agents/, regenerate
-                                          # AGENTS.md, GEMINI.md and prompts/SYSTEM_PROMPT.md
+                                          # AGENTS.md, GEMINI.md, prompts/SYSTEM_PROMPT.md and the skill
+claude plugin validate .                  # after editing .claude-plugin/, hooks/hooks.json or a skill
 ```
 
 ## License

@@ -3,7 +3,7 @@
 
   python install.py [--project PATH | --user] [--claude] [--codex] [--gemini]
                     [--uninstall] [--yes] [--dry-run]
-  python install.py --render        # regenerate AGENTS.md, GEMINI.md, prompts/SYSTEM_PROMPT.md
+  python install.py --render        # regenerate AGENTS.md, GEMINI.md, prompts/SYSTEM_PROMPT.md and skills/
 
 Interactive by default: shows each change and asks y/N. Existing files are backed up
 (<file>.bak-YYYYmmdd-HHMMSS) before they change; settings.json hooks are merged, never replaced;
@@ -22,8 +22,13 @@ PACK = os.path.dirname(os.path.abspath(__file__))
 START = "<!-- troupe-lite:start -->"
 END = "<!-- troupe-lite:end -->"
 GUARD_NAME = "troupe_guard.py"
-HOOKS = (("UserPromptSubmit", None, "prompt"), ("PreToolUse", "Bash", "pretool"), ("Stop", None, "stop"))
+HOOKS = (("UserPromptSubmit", None, "prompt"), ("PreToolUse", "Bash|PowerShell", "pretool"), ("Stop", None, "stop"))
 TIERS = {"haiku": "small", "sonnet": "medium", "opus": "large"}
+SKILL_DESCRIPTION = (
+    "Run multi-step coding work like a small team - plan with an acceptance ledger, build, test with evidence, have the claims "
+    "reviewed, and commit or push only when ordered. Use for features, refactors, migrations, bug hunts and any work with several "
+    "steps or files, or when the user asks for a plan, parallel workers or a check of what was really done. Not for quick questions "
+    "or one-line edits.")
 
 
 # ---------------------------------------------------------------- small file helpers
@@ -38,6 +43,10 @@ def write(path, text):
     with open(tmp, "w", encoding="utf-8", newline="") as fh:
         fh.write(text)
     os.replace(tmp, path)
+
+
+def version():
+    return json.loads(read(os.path.join(PACK, ".claude-plugin", "plugin.json")))["version"]
 
 
 def sha(text):
@@ -83,10 +92,23 @@ def rendered():
     """Generated files: name -> content. The same rules for every tool."""
     note = "<!-- Generated from rules/TROUPE.md and .claude/agents/ by `python install.py --render`. -->\n\n"
     full = rules_text() + "\n" + roles_section()
+    skill = f"""---
+name: troupe-lite
+description: {SKILL_DESCRIPTION}
+---
+<!-- Generated from rules/TROUPE.md by `python install.py --render`. -->
+
+"""
+    helpers = ("\n## Finding the side workers\n"
+               "Use the agents `planner`, `scout`, `builder`, `tester` and `reviewer` when they are installed (from the plugin they are "
+               "called `troupe-lite:planner` and so on). If they are not, give a general worker the matching card from "
+               "[roles.md](roles.md) and run it on the model of its tier.\n")
     api = ("You are an AI coding agent working under the rules below. If you cannot create side workers, "
            "do their jobs yourself in clearly separated steps, using the same checks.\n\n")
     return {"AGENTS.md": note + full, "GEMINI.md": note + full,
-            os.path.join("prompts", "SYSTEM_PROMPT.md"): note + api + full}
+            os.path.join("prompts", "SYSTEM_PROMPT.md"): note + api + full,
+            os.path.join("skills", "troupe-lite", "SKILL.md"): skill + rules_text() + helpers,
+            os.path.join("skills", "troupe-lite", "roles.md"): note + roles_section()}
 
 
 def render(out=print):
@@ -142,7 +164,13 @@ def merge_hooks(data, guard_path, python=None, windows=None):
         entries = hooks.setdefault(event, [])
         found = False
         for entry in entries:
-            for hook in (entry.get("hooks") or []) if isinstance(entry, dict) else []:
+            inside = (entry.get("hooks") or []) if isinstance(entry, dict) else []
+            if any(_ours(h) for h in inside) and entry.get("matcher") != matcher:  # installed by an older version
+                if all(_ours(h) for h in inside):
+                    entry["matcher"] = matcher
+                else:                                       # shared with a hook of the user: leave theirs, add ours anew
+                    entry["hooks"] = inside = [h for h in inside if not _ours(h)]
+            for hook in inside:
                 if _ours(hook):
                     hook["command"], found = cmd, True
         if not found:
@@ -352,7 +380,8 @@ def main(argv=None):
     ap.add_argument("--uninstall", action="store_true", help="remove only what the install added")
     ap.add_argument("--yes", action="store_true", help="do not ask; accept every change")
     ap.add_argument("--dry-run", action="store_true", help="show the changes, write nothing")
-    ap.add_argument("--render", action="store_true", help="regenerate AGENTS.md, GEMINI.md, SYSTEM_PROMPT.md")
+    ap.add_argument("--render", action="store_true", help="regenerate AGENTS.md, GEMINI.md, SYSTEM_PROMPT.md and the skill")
+    ap.add_argument("--version", action="version", version=f"Troupe Lite {version()}")
     args = ap.parse_args(argv)
 
     if args.render:

@@ -1,0 +1,27 @@
+{
+  "name": "troupe-lite",
+  "version": "1.0.0",
+  "description": "Makes Claude Code work like a small, well-run team: a plan with a checklist, side workers on the right model, evidence before 'done', and no commit or push you did not order.",
+  "author": {
+    "name": "Saksham Singh",
+    "url": "https://github.com/sakshamXcode"
+  },
+  "homepage": "https://github.com/sakshamXcode/troupe-lite",
+  "repository": "https://github.com/sakshamXcode/troupe-lite",
+  "license": "MIT",
+  "keywords": [
+    "agents",
+    "subagents",
+    "orchestration",
+    "guardrails",
+    "hooks",
+    "code-review"
+  ],
+  "agents": [
+    "./.claude/agents/builder.md",
+    "./.claude/agents/planner.md",
+    "./.claude/agents/reviewer.md",
+    "./.claude/agents/scout.md",
+    "./.claude/agents/tester.md"
+  ]
+}

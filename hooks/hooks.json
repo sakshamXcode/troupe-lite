@@ -1,0 +1,42 @@
+{
+  "description": "Troupe Lite: commit/push only when ordered, a question before paid calls, no open checklist at the end.",
+  "hooks": {
+    "UserPromptSubmit": [
+      {
+        "hooks": [
+          {
+            "type": "command",
+            "command": "python3 \"${CLAUDE_PLUGIN_ROOT}/hooks/troupe_guard.py\" prompt || python \"${CLAUDE_PLUGIN_ROOT}/hooks/troupe_guard.py\" prompt",
+            "shell": "bash",
+            "timeout": 15
+          }
+        ]
+      }
+    ],
+    "PreToolUse": [
+      {
+        "matcher": "Bash|PowerShell",
+        "hooks": [
+          {
+            "type": "command",
+            "command": "python3 \"${CLAUDE_PLUGIN_ROOT}/hooks/troupe_guard.py\" pretool || python \"${CLAUDE_PLUGIN_ROOT}/hooks/troupe_guard.py\" pretool",
+            "shell": "bash",
+            "timeout": 15
+          }
+        ]
+      }
+    ],
+    "Stop": [
+      {
+        "hooks": [
+          {
+            "type": "command",
+            "command": "python3 \"${CLAUDE_PLUGIN_ROOT}/hooks/troupe_guard.py\" stop || python \"${CLAUDE_PLUGIN_ROOT}/hooks/troupe_guard.py\" stop",
+            "shell": "bash",
+            "timeout": 15
+          }
+        ]
+      }
+    ]
+  }
+}
