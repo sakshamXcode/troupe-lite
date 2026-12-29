@@ -31,8 +31,8 @@ OPEN_ITEM = re.compile(r"^\s*[-*]\s*\[ \]")
 
 # ---------------------------------------------------------------- helpers
 def read_input():
-    """The hook's JSON. Claude Code writes UTF-8; Windows would hand us an old code page, where a curly quote or an
-    emoji makes the text unreadable and the guard would let the command through."""
+    """The hook's JSON. Claude Code writes UTF-8, but Windows hands Python an old code page: "don’t push" with a curly
+    apostrophe arrived garbled and read as "push"."""
     try:
         raw = getattr(sys.stdin, "buffer", None)
         data = json.loads(raw.read().decode("utf-8-sig", "replace") if raw else sys.stdin.read())

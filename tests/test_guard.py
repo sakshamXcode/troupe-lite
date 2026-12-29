@@ -209,9 +209,12 @@ class Hooks(unittest.TestCase):
                                   input=json.dumps(dict(self.base, **data), ensure_ascii=False).encode("utf-8"))
             self.assertEqual((done.returncode, done.stderr), (0, b""))
             return json.loads(done.stdout) if done.stdout.strip() else None
-        hook("prompt", prompt="looks good \U0001f44d but don\u2019t push yet")
-        out = hook("pretool", tool_name="Bash", tool_input={"command": "git push origin main  # \u201cship it\u201d \u23fa\ufe0f"})
-        self.assertEqual(out["hookSpecificOutput"]["permissionDecision"], "deny")
+        for text in ("please don\u2019t push", "looks good \U0001f44d but don\u2019t push"):
+            hook("prompt", prompt=text)
+            out = hook("pretool", tool_name="Bash", tool_input={"command": "git push  # \u201cship it\u201d"})
+            self.assertEqual(out["hookSpecificOutput"]["permissionDecision"], "deny", text)
+        hook("prompt", prompt="push it \U0001f680")
+        self.assertIsNone(hook("pretool", tool_name="Bash", tool_input={"command": "git push"}))
 
     def test_bad_input_fails_open(self):
         out = io.StringIO()
