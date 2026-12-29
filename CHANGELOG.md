@@ -6,4 +6,5 @@ First public version.
 - Installs as a Claude Code plugin or with `install.py`, and as a stand-alone skill.
 - The commit/push guard understands how people really answer: "yes" to "Shall I push it?" is an order, "add a push notification
   button" is not. It also covers the PowerShell tool, `git.exe`, full paths to git and `gh repo create --push`.
-- Tested on Linux, macOS and Windows.
+- Reads hook input as UTF-8 on Windows too, so curly quotes and emoji cannot switch the guard off.
+- The tests run by themselves on Linux, macOS and Windows for every push.

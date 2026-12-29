@@ -1,6 +1,7 @@
 import io
 import json
 import os
+import subprocess
 import sys
 import tempfile
 import unittest
@@ -198,6 +199,19 @@ class Hooks(unittest.TestCase):
         self.assertIsNone(run_hook("stop", self.base))
         self.write_ledger("- [x] build - ok\n- [~] deploy - waiting on user: credentials\n")
         self.assertIsNone(run_hook("stop", self.base))
+
+    def test_reads_utf8_as_claude_code_sends_it(self):
+        """Started as a real program: curly quotes and emoji arrive as raw UTF-8 bytes, also on Windows."""
+        guard = os.path.join(ROOT, "hooks", "troupe_guard.py")
+
+        def hook(mode, **data):
+            done = subprocess.run([sys.executable, guard, mode], capture_output=True, timeout=30,
+                                  input=json.dumps(dict(self.base, **data), ensure_ascii=False).encode("utf-8"))
+            self.assertEqual((done.returncode, done.stderr), (0, b""))
+            return json.loads(done.stdout) if done.stdout.strip() else None
+        hook("prompt", prompt="looks good \U0001f44d but don\u2019t push yet")
+        out = hook("pretool", tool_name="Bash", tool_input={"command": "git push origin main  # \u201cship it\u201d \u23fa\ufe0f"})
+        self.assertEqual(out["hookSpecificOutput"]["permissionDecision"], "deny")
 
     def test_bad_input_fails_open(self):
         out = io.StringIO()
