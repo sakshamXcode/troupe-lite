@@ -1,6 +1,8 @@
 import io
 import json
 import os
+import shutil
+import subprocess
 import sys
 import tempfile
 import unittest
@@ -15,6 +17,16 @@ USER_SETTINGS = {
     "model": "sonnet",
     "hooks": {"PreToolUse": [{"matcher": "Bash", "hooks": [{"type": "command", "command": "my-own-hook.sh"}]}]},
 }
+
+
+def git_bash():
+    """Git's own bash.exe, never the one of WSL."""
+    folder = os.path.dirname(shutil.which("git") or "")
+    for up in ("..", "../.."):
+        path = os.path.normpath(os.path.join(folder, up, "bin", "bash.exe"))
+        if folder and os.path.isfile(path):
+            return path
+    return None
 
 
 def snapshot(folder):
@@ -143,9 +155,23 @@ class Installer(unittest.TestCase):
         self.assertEqual(install.upsert_block(added, "rules\nhere"), added)
         self.assertEqual(install.strip_block(added), text)
 
+    @unittest.skipUnless(os.name == "nt", "the two shells Claude Code uses on Windows")
+    def test_the_windows_command_runs_in_both_shells(self):
+        """PowerShell only prints a line that starts with a quote; without Git Bash it is the shell for hooks."""
+        guard = os.path.join(ROOT, "hooks", "troupe_guard.py")
+        cmd = install.hook_command(sys.executable, guard, "pretool")
+        self.assertFalse(cmd.startswith('"'), cmd)
+        with tempfile.TemporaryDirectory() as tmp:
+            data = json.dumps({"session_id": "s", "cwd": tmp, "tool_name": "PowerShell", "tool_input": {"command": "git push"}}).encode()
+            shells = [["powershell", "-NoProfile", "-Command", cmd]] + ([[git_bash(), "-c", cmd]] if git_bash() else [])
+            for shell in shells:
+                done = subprocess.run(shell, input=data, capture_output=True, timeout=60)
+                self.assertIn(b'"deny"', done.stdout, (shell[0], done.stderr))
+
     def test_windows_hook_command_quoting(self):
         cmd = install.hook_command(r"C:\Program Files\Python312\python.exe",
                                    r"C:\Users\Jo Doe\.claude\hooks\troupe_guard.py", "stop", windows=True)
+        # quoted only because this folder does not exist here; a real one gets its short name, C:/PROGRA~1/...
         self.assertEqual(cmd, '"C:/Program Files/Python312/python.exe" "C:/Users/Jo Doe/.claude/hooks/troupe_guard.py" stop')
         posix = install.hook_command("/usr/bin/python3", "/home/a b/.claude/hooks/troupe_guard.py", "prompt", windows=False)
         self.assertEqual(posix, '"/usr/bin/python3" "/home/a b/.claude/hooks/troupe_guard.py" prompt')

@@ -14,6 +14,7 @@ import glob
 import hashlib
 import json
 import os
+import re
 import shutil
 import sys
 import time
@@ -144,11 +145,28 @@ def strip_block(text):
 
 # ---------------------------------------------------------------- settings.json hooks
 def hook_command(python, script, mode, windows=None):
-    """Quoted absolute command that works in bash, zsh, PowerShell and cmd. Windows paths use '/'."""
+    """Absolute command for the shell Claude Code uses: sh, on Windows Git Bash, or PowerShell when Git Bash is missing.
+    PowerShell only prints a line that starts with a quote, so on Windows the program stands there without quotes."""
     windows = os.name == "nt" if windows is None else windows
-    if windows:
-        python, script = python.replace("\\", "/"), script.replace("\\", "/")
-    return f'"{python}" "{script}" {mode}'
+    if not windows:
+        return f'"{python}" "{script}" {mode}'
+    return f'{bare_program(python)} "{script.replace(chr(92), "/")}" {mode}'
+
+
+def bare_program(path):
+    """A Windows program path that needs no quotes: "C:/Program Files/x.exe" becomes "C:/PROGRA~1/x.exe". Quoted when
+    Windows keeps no short names on that drive."""
+    odd = re.compile(r"[^\w:./~+-]")
+    if odd.search(path.replace("\\", "/")):
+        try:
+            import ctypes
+            buf = ctypes.create_unicode_buffer(1024)
+            if 0 < ctypes.windll.kernel32.GetShortPathNameW(path, buf, 1024) < 1024:
+                path = buf.value
+        except (AttributeError, OSError):       # not really Windows (tests)
+            pass
+    path = path.replace("\\", "/")
+    return f'"{path}"' if odd.search(path) else path
 
 
 def _ours(hook):
