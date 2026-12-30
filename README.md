@@ -11,6 +11,25 @@ the work needs them, and each job runs on the **right-sized model**.
 It works with Claude Code (rules, subagents and hooks), Codex CLI and Gemini CLI (rules), and with any
 model API (as a system prompt). Python 3.8+ standard library only. Linux, macOS and Windows.
 
+## How it works
+
+One job, five roles, and nothing is “done” without proof.
+
+<a href=".github/flow.svg"><picture><source media="(max-width: 600px)" srcset=".github/flow-phone.svg"><img src=".github/flow.svg" width="100%" alt="How Troupe Lite works: Give it a job, then Planner, then Scout, then Builder, then Tester, then Reviewer, then The guard, then You say yes"></picture></a>
+
+<details><summary>The same steps in words, with the files that do them</summary>
+
+1. **Give it a job.** In Claude Code, Codex or Gemini CLI. <sub>you</sub> [`TROUPE.md`](rules/TROUPE.md)
+2. **Planner.** Writes a checklist with a proof for each line. <sub>AI</sub> [`planner.md`](.claude/agents/planner.md)
+3. **Scout.** Small cheap model, may only read. <sub>AI</sub> [`scout.md`](.claude/agents/scout.md)
+4. **Builder.** The smallest change that does the job. <sub>AI</sub> [`builder.md`](.claude/agents/builder.md)
+5. **Tester.** Runs it and keeps the result. <sub>check</sub> [`tester.md`](.claude/agents/tester.md) → step 4 (it breaks: fix)
+6. **Reviewer.** What was claimed, what is true?. <sub>check</sub> [`reviewer.md`](.claude/agents/reviewer.md)
+7. **The guard.** Stops every commit and push you did not order. <sub>Hook</sub> [`troupe_guard.py`](hooks/troupe_guard.py)
+8. **You say yes.** Only then it is saved. <sub>you</sub> [`troupe_guard.py`](hooks/troupe_guard.py)
+
+</details>
+
 ## The 5-phase flow
 
 | Phase | What happens | Gate |
