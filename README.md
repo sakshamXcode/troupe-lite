@@ -1,3 +1,5 @@
+<a href="https://sakshamxcode.github.io"><picture><source media="(max-width: 600px)" srcset="https://raw.githubusercontent.com/sakshamXcode/sakshamXcode/main/assets/troupe-phone.webp"><img src="https://raw.githubusercontent.com/sakshamXcode/sakshamXcode/main/assets/troupe.webp" alt="One planner and a small team of helpers build a job together" width="100%"></picture></a>
+
 # Troupe Lite
 
 [![tests](https://github.com/sakshamXcode/troupe-lite/actions/workflows/tests.yml/badge.svg)](https://github.com/sakshamXcode/troupe-lite/actions/workflows/tests.yml)
