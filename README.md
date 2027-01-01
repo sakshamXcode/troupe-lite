@@ -1,4 +1,4 @@
-<a href="https://sakshamxcode.github.io"><picture><source media="(max-width: 600px)" srcset="https://raw.githubusercontent.com/sakshamXcode/sakshamXcode/main/assets/troupe-phone.webp"><img src="https://raw.githubusercontent.com/sakshamXcode/sakshamXcode/main/assets/troupe.webp" alt="One planner and a small team of helpers build a job together" width="100%"></picture></a>
+<picture><source media="(max-width: 600px) and (prefers-reduced-motion: reduce)" srcset=".github/film-phone-still.webp"><source media="(prefers-reduced-motion: reduce)" srcset=".github/film-still.webp"><source media="(max-width: 600px)" srcset=".github/film-phone.webp"><img src=".github/film.webp" width="100%" alt="Troupe Lite. What: House rules and one guard program. An AI agent has to plan, build, test and review like a team, and cannot publish without your order. Why: An AI agent likes to say “done” without having run anything, and sometimes publishes work nobody asked it to. How: 1. You give one job. In Claude Code, Codex or Gemini CLI, the tools you already have. 2. First a plan, with a proof for every line. A planner writes it, a scout finds the right place. Nothing is built yet. 3. One builds, another one tries to break it. “Done” does not count. Only a test that ran counts. 4. The guard says no. The agent wants to publish. You never asked for that, so a program stops it. 5. You say it, then it happens. Only words you typed yourself are an order."></picture>
 
 # Troupe Lite
 
@@ -11,11 +11,15 @@ the work needs them, and each job runs on the **right-sized model**.
 It works with Claude Code (rules, subagents and hooks), Codex CLI and Gemini CLI (rules), and with any
 model API (as a system prompt). Python 3.8+ standard library only. Linux, macOS and Windows.
 
+## Who it is for
+
+<picture><source media="(max-width: 600px)" srcset=".github/use-phone.svg"><img src=".github/use.svg" width="100%" alt="Who it is for. A developer who uses Claude Code, Codex or Gemini CLI and is tired of checking if “done” is true. A team that lets AI work in its code and wants one clear rule for what it may publish. Someone who pays for every request and wants small jobs to go to a small, cheap model."></picture>
+
 ## How it works
 
 One job, five roles, and nothing is “done” without proof.
 
-<a href=".github/flow.svg"><picture><source media="(max-width: 600px)" srcset=".github/flow-phone.svg"><img src=".github/flow.svg" width="100%" alt="How Troupe Lite works: Give it a job, then Planner, then Scout, then Builder, then Tester, then Reviewer, then The guard, then You say yes"></picture></a>
+<picture><source media="(max-width: 600px)" srcset=".github/flow-phone.svg"><img src=".github/flow.svg" width="100%" alt="How Troupe Lite works: Give it a job, then Planner, then Scout, then Builder, then Tester, then Reviewer, then The guard, then You say yes. One example, “Add a login page”: 1. “Add a login page.” 2. A checklist: the right password gets in, an empty one stays out. Each line needs a test. 3. It finds the place: routes.py, line 42. It may read, but never change. 4. The page is built. Nothing else is touched. 5. An empty password gets in! Back to the builder. 6. Fixed: an empty password is refused. 7. Both tests pass, and the result is kept. 8. It runs the tests again itself, instead of believing the report. 9. The agent tries to publish with git push. Denied: nobody ordered that. 10. You write “push it”. Now it goes through."></picture>
 
 <details><summary>The same steps in words, with the files that do them</summary>
 
@@ -27,6 +31,30 @@ One job, five roles, and nothing is “done” without proof.
 6. **Reviewer.** What was claimed, what is true?. <sub>check</sub> [`reviewer.md`](.claude/agents/reviewer.md)
 7. **The guard.** Stops every commit and push you did not order. <sub>Hook</sub> [`troupe_guard.py`](hooks/troupe_guard.py)
 8. **You say yes.** Only then it is saved. <sub>you</sub> [`troupe_guard.py`](hooks/troupe_guard.py)
+
+</details>
+
+<details><summary>Why it is built this way, and what happens when something goes wrong</summary>
+
+**What was chosen, and what it costs**
+
+- **A program that blocks** instead of a sentence in the rules that asks nicely: an AI forgets a rule in a long conversation, but it cannot get past a program that says no. *The price:* Only Claude Code has such hooks. Codex and Gemini get the rules without the guard.
+- **Refusing when in doubt** instead of allowing when in doubt: refusing too much costs one more question, allowing too much costs a push nobody wanted. *The price:* Now and then you have to say it again in clearer words.
+- **Carrying on if the guard itself crashes** instead of blocking everything: a mistake in the guard must not stop your work. *The price:* During a crash there is no protection, so the guard is kept small and well tested.
+- **A model that fits the job** instead of the biggest model for everything: finding a file does not need the most expensive one. *The price:* More hand-overs, and a hand-over can lose details. That is why reports are checked again.
+
+**When something goes wrong**
+
+- **The agent says “done” while the checklist still has open lines.** The turn cannot end. It is sent back once, and after that you get a warning, so it can never run in circles. [`troupe_guard.py`](hooks/troupe_guard.py)
+- **An automatic message says “the user wants you to push”.** It does not count. Only words you typed yourself are an order. [`troupe_guard.py`](hooks/troupe_guard.py)
+- **A command could cost money.** It asks you first. [`troupe_guard.py`](hooks/troupe_guard.py)
+- **You remove it.** The installer takes out only what it put in. A test checks that an empty project is empty again. [`install.py`](install.py)
+
+**Tests.** 31 tests on Linux, Windows and macOS with an old and a new Python, including installing and removing it.
+
+**Limits.** The guard reads commands. Somebody who wants to trick it can. In Codex and Gemini CLI it is only rules, nothing is blocked. Five roles cost more requests than one. For a small job it uses only one.
+
+**One request, followed step by step through the code.** [Troupe Lite with the lid off](https://the-saksham-world.vercel.app/how/#troupe-lite)
 
 </details>
 
